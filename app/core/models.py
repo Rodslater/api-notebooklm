@@ -52,7 +52,6 @@ class PodcastLength(str, Enum):
 
 class VideoEngine(str, Enum):
     NOTEBOOKLM = "notebooklm"
-    CUSTOM = "custom"
 
 
 class VideoFormat(str, Enum):
@@ -130,7 +129,6 @@ class PodcastJob(BaseModel):
     video_format: VideoFormat = VideoFormat.EXPLAINER
     video_style: VideoStyle = VideoStyle.AUTO_SELECT
     video_style_prompt: str | None = None
-    video_badge: str | None = None
     video_file_path: str | None = None
     video_file_name: str | None = None
     video_size_bytes: int | None = None

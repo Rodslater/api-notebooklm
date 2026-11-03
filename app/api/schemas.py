@@ -25,7 +25,7 @@ class PodcastCreateRequest(BaseModel):
     generate_video: bool = Field(default=False, description="Gera vídeo sincronizado a partir do conteúdo.")
     video_engine: VideoEngine = Field(
         default=VideoEngine.NOTEBOOKLM,
-        description="Motor do vídeo: notebooklm (nativo do Google) ou custom (esteira própria Pexels/FFmpeg).",
+        description="Motor do vídeo: notebooklm (nativo do Google).",
     )
     video_format: VideoFormat = Field(
         default=VideoFormat.EXPLAINER,
@@ -39,11 +39,10 @@ class PodcastCreateRequest(BaseModel):
         default=None,
         description="Instruções de estilo visual quando video_style for custom.",
     )
-    video_badge: str | None = Field(default=None, max_length=60, description="Texto exibido no topo do cartão visual do vídeo (esteira custom).")
 
     @model_validator(mode="after")
     def validate_video_options(self) -> "PodcastCreateRequest":
-        if self.generate_video and self.video_engine == VideoEngine.NOTEBOOKLM:
+        if self.generate_video:
             if self.video_format == VideoFormat.SHORT:
                 if self.video_style != VideoStyle.AUTO_SELECT or self.video_style_prompt:
                     raise ValueError(
@@ -76,7 +75,6 @@ class PodcastJobResponse(BaseModel):
     video_engine: str | None = None
     video_format: str | None = None
     video_style: str | None = None
-    video_badge: str | None = None
     video_file_name: str | None = None
     video_size_bytes: int | None = None
     error_message: str | None = None
@@ -114,9 +112,8 @@ class PodcastJobResponse(BaseModel):
             audio_size_bytes=job.audio_size_bytes,
             generate_video=job.generate_video,
             video_engine=job.video_engine.value if job.generate_video else None,
-            video_format=job.video_format.value if job.generate_video and job.video_engine == VideoEngine.NOTEBOOKLM else None,
-            video_style=job.video_style.value if job.generate_video and job.video_engine == VideoEngine.NOTEBOOKLM else None,
-            video_badge=job.video_badge,
+            video_format=job.video_format.value if job.generate_video else None,
+            video_style=job.video_style.value if job.generate_video else None,
             video_file_name=job.video_file_name,
             video_size_bytes=job.video_size_bytes,
             error_message=job.error_message,

@@ -130,7 +130,6 @@ Ao ativar `generate_video: true`, você pode escolher entre o vídeo oficial do 
 
 * **Motor do Vídeo (`video_engine`):**
   * `notebooklm` (padrão): gera o **Resumo em Vídeo nativo** processado nos servidores do Google, com ilustrações animadas e estilos de arte.
-  * `custom`: gera vídeo local 1080p usando o áudio do podcast, análise pelo Gemini Flash, fotos do Pexels e cartões de tópicos dinâmicos renderizados no FFmpeg.
 
 * **Formato do Vídeo Nativo (`video_format`):**
   * `explainer` (padrão): **Vídeo explicativo** completo com apresentadores e recursos visuais detalhados.
@@ -151,7 +150,7 @@ Ao ativar `generate_video: true`, você pode escolher entre o vídeo oficial do 
   * `custom`: estilo personalizado guiado pelo texto fornecido em `video_style_prompt`.
 
 * **Pós-processamento Automático do Vídeo Nativo:**
-  Ao gerar com o motor `notebooklm`, a API aplica automaticamente três etapas de acabamento via FFmpeg antes de disponibilizar o arquivo para download:
+  A API aplica automaticamente três etapas de acabamento via FFmpeg antes de disponibilizar o arquivo para download:
   1. **Remoção da Vinheta Promocional Final:** Os últimos 3.1 segundos (tela cheia com animação de encerramento do Google) são cortados de forma limpa, encerrando o vídeo exatamente na cena final do conteúdo.
   2. **Sobreposição da Logo:** A logo configurada em `NATIVE_VIDEO_LOGO_PATH` (por padrão `app/assets/logo_brasirc.png`) é posicionada rente ao canto inferior direito do vídeo principal, cobrindo integralmente a marca "Gemini Notebook" tanto em proporção vertical (9:16) quanto horizontal (16:9).
   3. **Vinheta Oficial de Encerramento:** Concatena o vídeo de encerramento (`NATIVE_VIDEO_OUTRO_PATH`, por padrão `app/assets/brasirc_video_encerramento.mp4`) logo após o corte dos 3.1 segundos, ajustando escala, taxa de quadros e áudio para uma transição contínua.
@@ -172,11 +171,10 @@ Ao ativar `generate_video: true`, você pode escolher entre o vídeo oficial do 
 | `webhook_url` | URL | Opcional | URL para notificação automática via `POST` quando pronto (ex: n8n). |
 | `cleanup_notebook` | Booleano | `true` | Exclui o caderno temporário do Google após o download para poupar cota. |
 | `generate_video` | Booleano | `false` | Gera vídeo sincronizado a partir do conteúdo. |
-| `video_engine` | Texto | `notebooklm` | Motor de vídeo: `notebooklm` (nativo do Google) ou `custom` (esteira Pexels/FFmpeg). |
+| `video_engine` | Texto | `notebooklm` | Motor de vídeo: `notebooklm` (nativo do Google, único disponível). |
 | `video_format` | Texto | `explainer` | Formato nativo: `explainer` (Vídeo explicativo), `brief` (Resumo), `cinematic` (Cinematográfico) ou `short` (Curto). |
 | `video_style` | Texto | `auto_select` | Estilo nativo: `auto_select`, `whiteboard`, `anime`, `watercolor`, `classic`, `retro_print`, `paper_craft`, `kawaii`, `heritage` ou `custom`. |
 | `video_style_prompt`| Texto | Opcional | Descrição do estilo artístico (obrigatório se `video_style` for `custom`). |
-| `video_badge` | Texto | Opcional | Texto de identificação ou marca exibido no topo do cartão visual (motor `custom`). |
 
 ---
 
@@ -218,19 +216,6 @@ curl -X POST "https://podcast.rodslater.com/api/v1/podcasts" \
   }'
 ```
 
-**Exemplo em cURL (Arquivo com Esteira Customizada de Vídeo e Distintivo):**
-```bash
-curl -X POST "https://podcast.rodslater.com/api/v1/podcasts" \
-  -H "Authorization: Bearer SEU_TOKEN" \
-  -F "file=@relatorio.pdf" \
-  -F "title=Podcast do Relatório" \
-  -F "format=deep_dive" \
-  -F "length=long" \
-  -F "generate_video=true" \
-  -F "video_engine=custom" \
-  -F "video_badge=BrasIRC Chatcast | #Brasil - 12/09/2026"
-```
-
 **Resposta imediata (HTTP 202 Accepted):**
 ```json
 {
@@ -268,7 +253,7 @@ curl -X GET "https://podcast.rodslater.com/api/v1/podcasts/pod_a1b2c3d4e5f6" \
 * `uploading_source`: enviando o texto ou arquivo para a nuvem.
 * `generating_audio`: áudio em geração pela IA do Google (duração típica: 3 a 8 minutos).
 * `downloading_audio`: áudio finalizado pelo Google; baixando o `.m4a` para a VPS.
-* `generating_video`: estruturando cenas com Gemini Flash, coletando fotos no Pexels e renderizando vídeo no FFmpeg.
+* `generating_video`: solicitando o vídeo nativo ao NotebookLM, baixando e aplicando o pós-processamento no FFmpeg.
 * `completed`: processamento concluído com sucesso; áudio e vídeo disponíveis para download.
 * `failed`: ocorreu uma falha (mensagem segura disponível em `error_message`).
 
@@ -309,16 +294,6 @@ Se o vídeo foi solicitado (`generate_video=true`), baixe o `.mp4` diretamente:
 curl -X GET "https://podcast.rodslater.com/api/v1/podcasts/pod_a1b2c3d4e5f6/download-video" \
   -H "Authorization: Bearer SEU_TOKEN" \
   -o "podcast_video.mp4"
-```
-
----
-
-#### Passo 3c: Gerar vídeo para um podcast já existente
-Você pode gerar o vídeo a qualquer momento a partir de um podcast concluído sem regerar o áudio, podendo inclusive definir ou sobrescrever o distintivo do cartão:
-
-```bash
-curl -X POST "https://podcast.rodslater.com/api/v1/podcasts/pod_a1b2c3d4e5f6/video?video_badge=BrasIRC%20Chatcast" \
-  -H "Authorization: Bearer SEU_TOKEN"
 ```
 
 ---
@@ -385,13 +360,6 @@ CLEANUP_NOTEBOOK=true
 NATIVE_VIDEO_TRIM_SECONDS=3.1
 NATIVE_VIDEO_LOGO_PATH=/app/app/assets/logo_brasirc.png
 NATIVE_VIDEO_OUTRO_PATH=/app/app/assets/brasirc_video_encerramento.mp4
-
-# Esteira de vídeo sincronizado (IA e Pexels)
-GEMINI_API_KEY=sua_chave_gemini
-GEMINI_MODEL=gemini-flash-latest
-PEXELS_API_KEY=sua_chave_pexels
-VIDEO_DIRECTOR_PROVIDER=gemini
-VIDEO_FPS=30
 ```
 
 #### 3. Volumes Persistentes (Aba *Mounts*)

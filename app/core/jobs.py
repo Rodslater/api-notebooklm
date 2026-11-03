@@ -60,7 +60,6 @@ class JobManager:
         video_format: VideoFormat = VideoFormat.EXPLAINER,
         video_style: VideoStyle = VideoStyle.AUTO_SELECT,
         video_style_prompt: str | None = None,
-        video_badge: str | None = None,
     ) -> PodcastJob:
         async with self._lock:
             job_id = f"pod_{uuid.uuid4().hex[:12]}"
@@ -79,7 +78,6 @@ class JobManager:
                 video_format=video_format,
                 video_style=video_style,
                 video_style_prompt=video_style_prompt,
-                video_badge=video_badge,
             )
             self._jobs[job_id] = job
             self._persist_job(job)
@@ -110,7 +108,6 @@ class JobManager:
         video_format: VideoFormat | None = None,
         video_style: VideoStyle | None = None,
         video_style_prompt: str | None = None,
-        video_badge: str | None = None,
     ) -> PodcastJob | None:
         async with self._lock:
             job = self._jobs.get(job_id)
@@ -150,8 +147,6 @@ class JobManager:
                 job.video_style = video_style
             if video_style_prompt is not None:
                 job.video_style_prompt = video_style_prompt
-            if video_badge is not None:
-                job.video_badge = video_badge
 
             self._persist_job(job)
             return job

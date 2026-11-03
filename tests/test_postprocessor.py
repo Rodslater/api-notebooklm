@@ -2,7 +2,7 @@ from pathlib import Path
 from PIL import Image
 
 from app.core.video.postprocessor import get_video_duration, postprocess_native_video
-from app.core.video.renderer import get_ffmpeg_path
+from app.core.video.ffmpeg import get_ffmpeg_path
 
 
 def test_postprocess_native_video_with_synthetic_clip(tmp_path: Path):
