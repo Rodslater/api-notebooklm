@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from app.config import settings
@@ -150,6 +151,20 @@ class JobManager:
 
             self._persist_job(job)
             return job
+
+    async def forget_finished_before(self, cutoff: datetime) -> int:
+        """Só tarefas concluídas ou com falha: uma em andamento ainda vai gravar no disco."""
+        finished = {JobStatus.COMPLETED, JobStatus.FAILED}
+        async with self._lock:
+            expired = [
+                job_id
+                for job_id, job in self._jobs.items()
+                if job.status in finished and job.updated_at < cutoff
+            ]
+            for job_id in expired:
+                del self._jobs[job_id]
+                (self._jobs_dir / f"{job_id}.json").unlink(missing_ok=True)
+            return len(expired)
 
     async def list_jobs(self, owner_id: str | None = None, limit: int = 50) -> list[PodcastJob]:
         async with self._lock:

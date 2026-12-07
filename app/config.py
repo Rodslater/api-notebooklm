@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     generation_timeout_seconds: float = 1200.0
     cleanup_notebook: bool = True
 
+    retention_days: int = 7
+    retention_check_hours: float = 24.0
+
     # Configurações para geração de vídeo
     default_video_engine: str = "notebooklm"
     default_video_format: str = "explainer"

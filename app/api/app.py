@@ -1,5 +1,7 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import AsyncGenerator
 
 from fastapi import FastAPI, Request
@@ -10,6 +12,8 @@ from app import __version__
 from app.api.routes import health, podcasts
 from app.config import settings
 from app.core.client import ensure_authentication
+from app.core.jobs import job_manager
+from app.core.retention import run_retention_loop
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +43,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     else:
         logger.warning("Servidor iniciado sem credenciais do NotebookLM configuradas.")
 
+    retention = asyncio.create_task(
+        run_retention_loop(
+            job_manager,
+            settings.storage_dir,
+            max_age=timedelta(days=settings.retention_days),
+            interval=timedelta(hours=settings.retention_check_hours),
+        )
+    )
+
     yield
 
+    retention.cancel()
     logger.info("Encerrando API NotebookLM...")
 
 
